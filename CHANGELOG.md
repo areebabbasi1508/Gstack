@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.53.0.0] - 2026-05-27
+
+**New skill: `/fanout` decomposes a finished design doc into 2-3 parallel agent tasks.**
+**Worktree dispatch script generated alongside. Plan stops short of spawning agents in v0.**
+
+After `/office-hours` + eng-review + `/design-consultation` produces a design doc, the bottleneck is execution: one agent works through the whole doc serially. `/fanout docs/designs/MY_FEATURE.md` reads the doc, identifies independent slabs of work via a 4-layer heuristic (numbered phases → implementation subsections → file-reference tables → natural seams), promotes shared groundwork to a synchronous Slab 0, builds a slab matrix with verification gates, and writes a `## Parallel Execution Plan` section back to the doc. Alongside it, a `worktree-dispatch.sh` script with Slab 0 ready to run and Slabs 1-N commented out (uncommented manually after Slab 0 lands on main).
+
+### The shape of the win
+
+No production benchmarks yet — this is a v0 release. The structural argument:
+
+- Serial implementation of a 3-subsystem design doc waits on one agent finishing each subsystem in sequence.
+- Parallel implementation runs three agents concurrently after a brief Slab 0 (shared groundwork) lands. Wall-clock collapses to `Slab 0 time + max(slab times)` instead of the sum.
+- The 4-layer slab detection heuristic + explicit Slab 0 promotion is the structural defense against the failure mode where three parallel agents trip over the same shared type file.
+
+Real numbers will land in v1 with the first production runs and a paid E2E eval. Until then, the win is qualitative: it turns "wait for one agent" into "wait for the slowest of three."
+
+### What this means for builders
+
+If your team or your single instance of Claude Code is sitting on a finished design doc that touches 3+ subsystems, `/fanout` turns it into 2-3 worktrees you can dispatch in parallel. Read the appended section, run the script, and let Slab 0 land before uncommenting the rest. Caps at 3 slabs by default because more is usually false parallelism. Pure prompt-based skill, no new binaries, no eval cost.
+
+### Itemized changes
+
+#### Added
+- `/fanout` skill at `fanout/SKILL.md.tmpl` and generated `fanout/SKILL.md`.
+- Free `bun test` fixture at `test/fanout.test.ts` validates frontmatter and section structure.
+- `/fanout` routing line added to `CLAUDE.md` "Skill routing" section.
+- `/fanout` entry added to `README.md` skill table and install-snippet skill list.
+
+#### For contributors
+- Design doc at [`docs/designs/FANOUT.md`](docs/designs/FANOUT.md) documents the 4-layer slab detection heuristic, Slab 0 promotion logic, conflict resolution rules, and edge cases.
+- No new infrastructure: skill is auto-discovered by `setup` via the existing top-level-directory glob at [setup:620-633](setup).
+
 ## [1.52.1.0] - 2026-05-27
 
 ## **Brain-aware planning lands. Five planning skills read structured context from any personal gbrain before asking — same questions, smarter answers, no token tax.**
